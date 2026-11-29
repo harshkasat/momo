@@ -48,6 +48,13 @@ struct ProcessCatalogTests {
         #expect(rows.first { $0.name == "Arc" }?.isProtected == false)
     }
 
+    @Test func processWithNoAppAboveNamesWhatStartedIt() {
+        let daemon = proc(60, parent: 1, "/opt/homebrew/bin/multica", mbytes: 50)
+        let agent = proc(61, parent: 60, "/Users/me/.local/share/claude/versions/2.1.331", mbytes: 400)
+        let rows = catalog.catalog([daemon, agent], usedBytes: 0).rows
+        #expect(rows.first { $0.name == "claude" }?.viaApp == "multica")
+    }
+
     @Test func versionNamedBinaryTakesItsToolName() {
         let p = proc(50, parent: 1, "/Users/me/.local/share/claude/versions/2.1.331", mbytes: 100,
                      title: "/Users/me/.local/share/claude/versions/2.1.331")

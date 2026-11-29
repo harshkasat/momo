@@ -103,9 +103,14 @@ public struct ProcessCatalog: Sendable {
             b.pids.append(p.pid)
             b.bytes += bytes
             b.isProtected = b.isProtected || protected.isProtected(p)
-            if bundle == nil, let host = hostApp(p) {
-                b.via = Self.appName(host)
-                closes[host, default: 0] += 1
+            if bundle == nil {
+                if let host = hostApp(p) {
+                    b.via = Self.appName(host)
+                    closes[host, default: 0] += 1
+                } else if let parent = byPID[p.parentPID], parent.pid > 1, !parent.path.isEmpty {
+                    // No app above it, e.g. an agent started by a background tool: name the tool that started it.
+                    b.via = Self.looseName(parent)
+                }
             }
             builders[key] = b
         }

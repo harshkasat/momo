@@ -13,20 +13,24 @@ public struct SystemProcessSource: ProcessSource {
         guard count > 0 else { return [] }
 
         return pids.prefix(Int(count)).compactMap { pid in
-            guard pid > 0, let info = Self.bsdInfo(pid) else { return nil }
+            guard pid > 0, let info = Self.kinfo(pid) else { return nil }
             let path = Self.path(pid)
             let footprint = Self.footprint(pid)
             // argv[0] only matters for loose processes (dev servers and such); app rows use the bundle name.
             let title = footprint != nil && !path.contains(".app/") ? Self.argv0(pid) : nil
-            return ProcessSnapshot(pid: pid, parentPID: Int32(info.pbi_ppid), uid: info.pbi_uid, path: path,
-                                   title: title, footprintBytes: footprint)
+            return ProcessSnapshot(pid: pid, parentPID: info.kp_eproc.e_ppid, uid: info.kp_eproc.e_ucred.cr_uid,
+                                   path: path, title: title, footprintBytes: footprint)
         }
     }
 
-    private static func bsdInfo(_ pid: pid_t) -> proc_bsdinfo? {
-        var info = proc_bsdinfo()
-        let size = Int32(MemoryLayout<proc_bsdinfo>.size)
-        return proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size ? info : nil
+    /// Parent and owner from KERN_PROC_PID, which works for every process, root's included (`ps` uses it).
+    /// That matters for the parent chain: a terminal's shell hangs under a root-owned `login`.
+    private static func kinfo(_ pid: pid_t) -> kinfo_proc? {
+        var info = kinfo_proc()
+        var size = MemoryLayout<kinfo_proc>.stride
+        var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, pid]
+        guard sysctl(&mib, 4, &info, &size, nil, 0) == 0, size > 0 else { return nil }
+        return info
     }
 
     private static func path(_ pid: pid_t) -> String {

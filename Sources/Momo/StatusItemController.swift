@@ -71,6 +71,9 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         // closes it on any click outside, in any app.
         NSApp.activate()
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        // Activation is cooperative since macOS 14 and can land after the popover appears, leaving it
+        // inactive (lighter glass, grey switch) until the first click inside. Make its window key directly.
+        popover.contentViewController?.view.window?.makeKey()
         outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) {
             [weak self] _ in
             MainActor.assumeIsolated { self?.popover.performClose(nil) }
