@@ -5,6 +5,10 @@ A tiny pixel cat that lives in your Mac's menu bar and tells you when memory is 
 Momo types away at its desk while memory is fine, sighs when it gets tight, and hammers the keys when it is time to close something. Click the cat to see what is using your memory and quit it with one click.
 
 <p align="center">
+  <img src="docs/menubar.gif" alt="The menu bar cat in its three moods: typing calmly with a teal screen, slumped with an amber screen, and hammering the keys with a red screen" width="720">
+</p>
+
+<p align="center">
   <img src="docs/popover.png" alt="Momo's popover: the pixel cat at its desk, the memory meter, and the heaviest apps with a close button on each" width="420">
 </p>
 
@@ -69,7 +73,7 @@ Option-click the cat to cycle through the moods (tight, angry, fine, then back t
 Sources/MomoCore/   Memory readings, mood rules, process grouping, the cat's pixel art (no UI; unit-tested)
 Sources/Momo/       The menu bar app: status item, popover, animations, quitting, alerts, login item
 Tests/              Unit tests (Swift Testing)
-scripts/            bundle.sh (build and install), test.sh (run tests)
+scripts/            bundle.sh (build and install), test.sh (run tests), render-art.sh (docs/menubar.gif)
 ```
 
 ## License
