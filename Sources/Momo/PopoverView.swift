@@ -111,9 +111,10 @@ struct MemoryMeter: View {
     let reading: MemoryReading
     let tint: Color
 
+    /// The bar fills with what macOS counts as taken: 100% minus its free percent, the number the mood uses.
+    /// "Used" GB would mislead: it includes cache macOS can drop in a moment.
     private var fraction: Double {
-        guard reading.physicalBytes > 0 else { return 0 }
-        return min(1, Double(reading.usedBytes) / Double(reading.physicalBytes))
+        min(1, max(0, Double(100 - reading.freePercent) / 100))
     }
 
     var body: some View {
@@ -121,14 +122,23 @@ struct MemoryMeter: View {
             HStack(alignment: .firstTextBaseline) {
                 Text("Memory").font(.callout.weight(.medium))
                 Spacer()
-                Text("\(ByteText.gb(reading.usedBytes).dropLast(3)) of \(ByteText.gb(reading.physicalBytes)) used")
+                Text("\(reading.freePercent)% free")
                     .font(.callout)
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
             }
-            ProgressView(value: fraction)
-                .tint(tint)
-                .accessibilityLabel("Memory used")
+            // A drawn bar: macOS ignores the tint on a linear ProgressView and paints it grey.
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(.quaternary)
+                    Capsule().fill(tint).frame(width: proxy.size.width * fraction)
+                }
+            }
+            .frame(height: 6)
+            .animation(.easeOut(duration: 0.4), value: fraction)
+            .accessibilityElement()
+            .accessibilityLabel("Memory")
+            .accessibilityValue("\(reading.freePercent) percent free")
             Text("Swap \(ByteText.gb(reading.swapUsedBytes))")
                 .font(.caption)
                 .monospacedDigit()
